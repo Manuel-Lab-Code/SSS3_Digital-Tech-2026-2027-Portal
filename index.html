@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Examination Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --navy: #0a0f2e;
+      --navy-mid: #111740;
+      --navy-light: #1a2460;
+      --gold: #f0b429;
+      --gold-light: #fcd34d;
+      --teal: #0ecfb3;
+      --teal-dim: #0a9e8a;
+      --white: #f8f9ff;
+      --muted: #8892b8;
+      --danger: #ff4d6d;
+      --danger-bg: #2a0a12;
+      --card-bg: rgba(17, 23, 64, 0.85);
+      --border: rgba(240, 180, 41, 0.18);
+      --shadow: 0 8px 48px rgba(0,0,0,0.55);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--navy);
+      color: var(--white);
+      font-family: 'DM Sans', sans-serif;
+      overflow: hidden;
+    }
+
+    /* ── Background grid pattern ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(14,207,179,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14,207,179,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      top: -30%; left: -10%;
+      width: 60%; height: 80%;
+      background: radial-gradient(ellipse at center, rgba(14,207,179,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ══════════════════════════════
+       LOCK SCREEN
+    ══════════════════════════════ */
+    #lockScreen {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+      background: var(--navy);
+    }
+
+    .lock-card {
+      position: relative;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 56px 52px 48px;
+      width: min(480px, 92vw);
+      backdrop-filter: blur(24px);
+      box-shadow: var(--shadow), 0 0 0 1px rgba(255,255,255,0.04) inset;
+      animation: cardIn 0.6s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(28px) scale(0.97); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .lock-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(14,207,179,0.1);
+      border: 1px solid rgba(14,207,179,0.25);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--teal);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+    .lock-badge span { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+    .lock-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(26px, 5vw, 34px);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+    .lock-title em { font-style: normal; color: var(--gold); }
+
+    .lock-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 36px;
+      line-height: 1.6;
+    }
+
+    .field-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .field-wrap { position: relative; margin-bottom: 18px; }
+
+    .field-wrap input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      color: var(--white);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .field-wrap input::placeholder { color: rgba(136,146,184,0.5); }
+    .field-wrap input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(14,207,179,0.12);
+    }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .time-row .field-wrap { margin-bottom: 0; }
+
+    .start-btn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dim) 100%);
+      color: var(--navy);
+      letter-spacing: .03em;
+      transition: transform .15s, box-shadow .2s, opacity .2s;
+      box-shadow: 0 4px 24px rgba(14,207,179,0.35);
+    }
+    .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(14,207,179,0.45); }
+    .start-btn:active { transform: translateY(0); }
+
+    .lock-footer {
+      margin-top: 22px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+    }
+    .lock-footer strong { color: rgba(240,180,41,0.7); }
+
+    .error-msg {
+      display: none;
+      background: rgba(255,77,109,0.12);
+      border: 1px solid rgba(255,77,109,0.3);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--danger);
+      margin-bottom: 14px;
+    }
+    .error-msg.show { display: block; }
+
+    /* ══════════════════════════════
+       MAIN EXAM PORTAL
+    ══════════════════════════════ */
+    #examPortal {
+      display: none;
+      position: fixed; inset: 0;
+      flex-direction: column;
+      z-index: 10;
+    }
+    #examPortal.active { display: flex; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px;
+      height: 64px;
+      background: rgba(10,15,46,0.95);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      flex-shrink: 0;
+      z-index: 50;
+      gap: 16px;
+    }
+
+    .topbar-left {
+      display: flex; align-items: center; gap: 14px;
+      flex: 1; min-width: 0;
+    }
+
+    .logo-mark {
+      width: 36px; height: 36px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--teal), var(--navy-light));
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800; font-size: 16px;
+      color: var(--white);
+    }
+
+    .portal-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 15px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .portal-title span { color: var(--teal); }
+
+    .student-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 100px;
+      padding: 5px 14px 5px 8px;
+      font-size: 13px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 200px;
+    }
+    .student-avatar {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), #e07b00);
+      display: grid; place-items: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 10px; font-weight: 800; color: var(--navy);
+      flex-shrink: 0;
+    }
+
+    /* Timer */
+    .timer-wrap {
+      display: flex; align-items: center; gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .timer-box {
+      display: flex; align-items: center; gap: 4px;
+      background: var(--navy-mid);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 16px;
+      transition: background .4s, border-color .4s;
+    }
+    .timer-box.warn {
+      background: rgba(240,180,41,0.12);
+      border-color: rgba(240,180,41,0.4);
+      animation: timerPulse .9s infinite;
+    }
+    .timer-box.danger {
+      background: rgba(255,77,109,0.14);
+      border-color: rgba(255,77,109,0.5);
+    }
+    @keyframes timerPulse { 0%,100%{opacity:1} 50%{opacity:.65} }
+
+    .timer-icon { font-size: 15px; }
+
+    .timer-digits {
+      font-family: 'DM Mono', monospace;
+      font-size: 22px; font-weight: 500;
+      letter-spacing: .04em;
+      color: var(--white);
+      transition: color .4s;
+    }
+    .timer-box.warn .timer-digits { color: var(--gold); }
+    .timer-box.danger .timer-digits { color: var(--danger); }
+
+    .timer-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--muted);
+    }
+
+    /* Progress bar */
+    .progress-bar-wrap {
+      height: 3px; background: rgba(255,255,255,0.05); flex-shrink: 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--gold));
+      width: 100%;
+      transform-origin: left;
+      transition: transform .5s linear;
+    }
+
+    /* Iframe area */
+    .exam-body {
+      flex: 1; overflow: hidden;
+      position: relative;
+    }
+
+    .exam-body iframe {
+      width: 100%; height: 100%;
+      border: none;
+      display: block;
+    }
+
+    /* Status bar */
+    .statusbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px;
+      height: 36px;
+      background: rgba(10,15,46,0.97);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .statusbar-left {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--muted);
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); animation: pulse 2s infinite; }
+
+    /* ══════════════════════════════
+       OVERLAY WARNINGS
+    ══════════════════════════════ */
+    .warning-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      z-index: 900;
+      background: rgba(6,8,28,0.96);
+      align-items: center; justify-content: center;
+      backdrop-filter: blur(12px);
+    }
+    .warning-overlay.show { display: flex; }
+
+    .warning-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(255,77,109,0.35);
+      border-radius: 20px;
+      padding: 52px 48px;
+      width: min(440px, 90vw);
+      text-align: center;
+      animation: cardIn .35s ease both;
+      box-shadow: 0 0 60px rgba(255,77,109,0.15);
+    }
+
+    .warning-icon {
+      font-size: 52px; margin-bottom: 20px;
+    }
+
+    .warning-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 26px; font-weight: 800;
+      color: var(--danger);
+      margin-bottom: 12px;
+    }
+
+    .warning-body {
+      font-size: 14px; color: var(--muted);
+      line-height: 1.75; margin-bottom: 32px;
+    }
+    .warning-body strong { color: var(--white); }
+
+    .warning-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--danger);
+      background: rgba(255,77,109,0.1);
+      border: 1px solid rgba(255,77,109,0.25);
+      border-radius: 100px;
+      padding: 6px 18px;
+      display: inline-block;
+      margin-bottom: 28px;
+    }
+
+    .return-btn {
+      padding: 14px 36px;
+      background: var(--danger);
+      border: none; border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px; font-weight: 700;
+      color: var(--white); cursor: pointer;
+      transition: opacity .2s, transform .15s;
+    }
+    .return-btn:hover { opacity: .88; transform: translateY(-1px); }
+
+    /* ══════════════════════════════
+       SUBMITTED SCREEN
+    ══════════════════════════════ */
+    #submittedScreen {
+      display: none;
+      position: fixed; inset: 0;
+      z-index: 2000;
+      background: var(--navy);
+      align-items: center; justify-content: center;
+    }
+    #submittedScreen.show { display: flex; }
+
+    .submitted-card {
+      background: var(--card-bg);
+      border: 1px solid rgba(14,207,179,0.25);
+      border-radius: 24px;
+      padding: 64px 56px;
+      width: min(500px, 92vw);
+      text-align: center;
+      animation: cardIn .5s cubic-bezier(.22,1,.36,1) both;
+      box-shadow: var(--shadow), 0 0 80px rgba(14,207,179,0.08);
+    }
+
+    .submitted-icon {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: rgba(14,207,179,0.12);
+      border: 2px solid rgba(14,207,179,0.3);
+      display: grid; place-items: center;
+      font-size: 38px;
+      margin: 0 auto 28px;
+      animation: checkPop .5s .3s cubic-bezier(.22,1,.36,1) both;
+    }
+    @keyframes checkPop {
+      from { transform: scale(0) rotate(-45deg); opacity: 0; }
+      to   { transform: none; opacity: 1; }
+    }
+
+    .submitted-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 32px; font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .submitted-title em { font-style: normal; color: var(--teal); }
+
+    .submitted-sub {
+      font-size: 15px; color: var(--muted);
+      line-height: 1.75; margin-bottom: 36px;
+    }
+
+    .submitted-meta {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin-bottom: 0;
+    }
+    .meta-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .meta-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .meta-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 17px; font-weight: 700;
+      color: var(--white);
+    }
+    .meta-value.teal { color: var(--teal); }
+
+    /* select styling */
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238892b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 40px !important;
+    }
+    select option { background: #111740; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════
+     LOCK SCREEN
+══════════════════════════════ -->
+<div id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-badge"><span></span>Secure Examination Portal</div>
+
+    <h1 class="lock-title">Ready to<br>Begin Your <em>Exam?</em></h1>
+    <p class="lock-sub">Enter your details below to begin. Once started, switching tabs or leaving this page will be flagged as a violation.</p>
+
+    <div id="errorMsg" class="error-msg">⚠ Please fill in all fields correctly.</div>
+
+    <div class="field-label">Full Name</div>
+    <div class="field-wrap">
+      <input type="text" id="studentName" placeholder="e.g. Amara Okonkwo" autocomplete="off"/>
+    </div>
+
+    <div class="field-label">Student ID / Matric Number</div>
+    <div class="field-wrap">
+      <input type="text" id="studentId" placeholder="e.g. STU/2024/0042" autocomplete="off"/>
+    </div>
+
+    <button class="start-btn" onclick="startExam()">⚡ Start Examination</button>
+
+    <p class="lock-footer">
+      <strong>⚠ Warning:</strong> Switching tabs, minimising, or navigating away will be detected and recorded. Multiple violations may result in automatic submission.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     EXAM PORTAL
+══════════════════════════════ -->
+<div id="examPortal">
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo-mark">E</div>
+      <div>
+        <div class="portal-title">Examination <span>Portal</span></div>
+      </div>
+    </div>
+
+    <div class="student-chip">
+      <div class="student-avatar" id="avatarInitial">—</div>
+      <span id="studentDisplay">Student</span>
+    </div>
+
+    <div class="timer-wrap">
+      <div>
+        <div class="timer-label" style="text-align:center;margin-bottom:2px;">Time Remaining</div>
+        <div class="timer-box" id="timerBox">
+          <span class="timer-icon">⏱</span>
+          <span class="timer-digits" id="timerDisplay">00:00:00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div class="exam-body">
+    <iframe
+      id="examFrame"
+      src="https://docs.google.com/forms/d/e/1FAIpQLSdkVZZ8765iVut3sXIPyK0XP_CcejfKbjo0wUdJbaz4A_SWFQ/viewform?embedded=true"
+      marginheight="0"
+      marginwidth="0"
+    >Loading…</iframe>
+  </div>
+
+  <div class="statusbar">
+    <div class="statusbar-left">
+      <div class="status-dot"></div>
+      <span id="statusText">Exam in progress — stay focused</span>
+    </div>
+    <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);">
+      Violations: <span id="violationCount" style="color:var(--gold);">0</span> / 3
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════
+     WARNING OVERLAY
+══════════════════════════════ -->
+<div class="warning-overlay" id="warningOverlay">
+  <div class="warning-card">
+    <div class="warning-icon" id="warnIcon">🚨</div>
+    <div class="warning-title" id="warnTitle">Violation Detected!</div>
+    <div class="warning-body" id="warnBody">
+      You have left the examination window.<br>
+      <strong>This incident has been recorded.</strong><br>
+      Multiple violations will result in automatic submission.
+    </div>
+    <div class="warning-count" id="warnCount">Violation 1 of 3</div>
+    <button class="return-btn" id="returnBtn" onclick="dismissWarning()">Return to Exam</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     SUBMITTED SCREEN
+══════════════════════════════ -->
+<div id="submittedScreen">
+  <div class="submitted-card">
+    <div class="submitted-icon">✓</div>
+    <h2 class="submitted-title">Exam <em>Submitted</em></h2>
+    <p class="submitted-sub">Your responses have been recorded. Please remain seated until instructed by your invigilator.</p>
+    <div class="submitted-meta">
+      <div class="meta-item">
+        <div class="meta-label">Student</div>
+        <div class="meta-value" id="finalName">—</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Student ID</div>
+        <div class="meta-value teal" id="finalId">—</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Submitted At</div>
+        <div class="meta-value" id="finalTime">—</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Violations</div>
+        <div class="meta-value" id="finalViolations">0</div>
+      </div>
+      <div class="meta-item" style="grid-column:1/-1">
+        <div class="meta-label">Reason</div>
+        <div class="meta-value" id="finalReason" style="font-size:13px;color:var(--muted);">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────
+  let totalSeconds = 0;
+  let remainingSeconds = 0;
+  let timerInterval = null;
+  let violations = 0;
+  const MAX_VIOLATIONS = 3;
+  let examStarted = false;
+  let submitted = false;
+  let studentName = '';
+  let studentId = '';
+  let startTime = null;
+
+  // ╔══════════════════════════════════════════════════════╗
+  // ║  INVIGILATOR SETTINGS — Edit these values only      ║
+  const EXAM_HOURS   = 0;   // ← exam duration hours       ║
+  const EXAM_MINUTES = 35;  // ← exam duration minutes     ║
+  // ╚══════════════════════════════════════════════════════╝
+
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwI54nHt9EiaFAGTwnDO3FItPY8ORSDohs3znRA4_Ep6twlN2ej3bzvh1U8FdTeJJ1Ihw/exec';
+
+  // ── Start Exam ──────────────────────────────────────────
+  function startExam() {
+    const nameVal = document.getElementById('studentName').value.trim();
+    const idVal   = document.getElementById('studentId').value.trim();
+    const err  = document.getElementById('errorMsg');
+
+    if (!nameVal || !idVal) {
+      err.classList.add('show');
+      err.textContent = '⚠ Please enter your full name and student ID.';
+      return;
+    }
+    err.classList.remove('show');
+
+    studentName = nameVal;
+    studentId   = idVal;
+    totalSeconds = EXAM_HOURS * 3600 + EXAM_MINUTES * 60;
+    remainingSeconds = totalSeconds;
+    startTime = new Date();
+
+    // Update UI
+    document.getElementById('studentDisplay').textContent = nameVal;
+    document.getElementById('avatarInitial').textContent  = nameVal.charAt(0).toUpperCase();
+    document.getElementById('finalName').textContent = nameVal;
+    document.getElementById('finalId').textContent   = idVal;
+
+    // Show portal
+    document.getElementById('lockScreen').style.display = 'none';
+    const portal = document.getElementById('examPortal');
+    portal.classList.add('active');
+
+    examStarted = true;
+    startTimer();
+    attachSecurityListeners();
+  }
+
+  // ── Timer ───────────────────────────────────────────────
+  function startTimer() {
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      remainingSeconds--;
+      updateTimerDisplay();
+      updateProgressBar();
+      if (remainingSeconds <= 0) {
+        clearInterval(timerInterval);
+        autoSubmit();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    const h = Math.floor(remainingSeconds / 3600);
+    const m = Math.floor((remainingSeconds % 3600) / 60);
+    const s = remainingSeconds % 60;
+    const str = `${pad(h)}:${pad(m)}:${pad(s)}`;
+    document.getElementById('timerDisplay').textContent = str;
+
+    const box = document.getElementById('timerBox');
+    box.classList.remove('warn', 'danger');
+    if (remainingSeconds <= 60) {
+      box.classList.add('danger');
+    } else if (remainingSeconds <= 300) {
+      box.classList.add('warn');
+    }
+
+    // status text
+    if (remainingSeconds <= 60) {
+      document.getElementById('statusText').textContent = '⚡ Less than 1 minute remaining — wrap up!';
+    } else if (remainingSeconds <= 300) {
+      document.getElementById('statusText').textContent = '⏳ 5 minutes left — please start finishing up.';
+    }
+  }
+
+  function updateProgressBar() {
+    const pct = remainingSeconds / totalSeconds;
+    document.getElementById('progressBar').style.transform = `scaleX(${pct})`;
+  }
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  // ── Auto-submit via Google Apps Script ──────────────────
+  function autoSubmit() {
+    if (submitted) return;
+    submitted = true;
+    clearInterval(timerInterval);
+
+    // Build payload — student info + flag reason
+    const params = new URLSearchParams({
+      studentName: studentName,
+      studentId:   studentId,
+      reason:      violations >= MAX_VIOLATIONS
+                     ? 'Auto-submitted: violation limit reached'
+                     : 'Auto-submitted: time expired',
+      violations:  violations
+    });
+
+    // Show submitting state on the submitted screen immediately
+    showSubmitted();
+
+    // Call the Apps Script Web App (no-cors so browser doesn't block it)
+    fetch(APPS_SCRIPT_URL + '?' + params.toString(), {
+      method: 'GET',
+      mode:   'no-cors'
+    }).catch(() => {
+      // Silent fail — submission screen is already shown
+    });
+  }
+
+  function showSubmitted() {
+    submitted = true;
+    const now = new Date();
+    document.getElementById('finalTime').textContent = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    document.getElementById('finalViolations').textContent = violations;
+    document.getElementById('finalReason').textContent = violations >= MAX_VIOLATIONS
+      ? '⚠ Auto-submitted — violation limit reached'
+      : remainingSeconds <= 0
+        ? '⏱ Auto-submitted — time expired'
+        : '✓ Submitted by student';
+    document.getElementById('examPortal').classList.remove('active');
+    document.getElementById('warningOverlay').classList.remove('show');
+    document.getElementById('submittedScreen').classList.add('show');
+  }
+
+  // ── Security Listeners ──────────────────────────────────
+  function attachSecurityListeners() {
+
+    // Visibility change (tab switch, minimise)
+    document.addEventListener('visibilitychange', () => {
+      if (!examStarted || submitted) return;
+      if (document.hidden) recordViolation('Tab switch / window minimised');
+    });
+
+    // Right-click disabled
+    document.addEventListener('contextmenu', e => { if (examStarted) e.preventDefault(); });
+
+    // Keyboard shortcuts blocked
+    document.addEventListener('keydown', e => {
+      if (!examStarted || submitted) return;
+      const blocked = (
+        e.key === 'F12' ||
+        (e.ctrlKey && ['u','s','p','a','c','x','f'].includes(e.key.toLowerCase())) ||
+        (e.altKey && e.key === 'Tab') ||
+        e.key === 'Escape'
+      );
+      if (blocked) e.preventDefault();
+    });
+
+    // Prevent text selection outside iframe
+    document.addEventListener('selectstart', e => {
+      if (examStarted && e.target.closest('#examPortal') && !e.target.closest('iframe')) {
+        e.preventDefault();
+      }
+    });
+  }
+
+  function recordViolation(reason) {
+    if (submitted) return;
+    violations++;
+    document.getElementById('violationCount').textContent = violations;
+
+    const overlay  = document.getElementById('warningOverlay');
+    const warnCount = document.getElementById('warnCount');
+    const warnTitle = document.getElementById('warnTitle');
+    const warnBody  = document.getElementById('warnBody');
+    const warnIcon  = document.getElementById('warnIcon');
+    const returnBtn = document.getElementById('returnBtn');
+
+    if (violations >= MAX_VIOLATIONS) {
+      // ── 3rd violation: lock down, show countdown, auto-submit ──
+      warnIcon.textContent  = '🔒';
+      warnTitle.textContent = 'Exam Terminated!';
+      warnBody.innerHTML    = 'You have reached the maximum number of violations.<br><strong>Your exam is being submitted automatically.</strong>';
+      warnCount.textContent = `Violation ${violations} of ${MAX_VIOLATIONS} — Submitting in 5s`;
+      returnBtn.style.display = 'none'; // hide the return button
+      overlay.classList.add('show');
+
+      let countdown = 5;
+      const cd = setInterval(() => {
+        countdown--;
+        warnCount.textContent = countdown > 0
+          ? `Violation ${violations} of ${MAX_VIOLATIONS} — Submitting in ${countdown}s`
+          : 'Submitting now…';
+        if (countdown <= 0) {
+          clearInterval(cd);
+          overlay.classList.remove('show');
+          autoSubmit();
+        }
+      }, 1000);
+
+    } else {
+      // ── Normal violation warning ──
+      warnIcon.textContent  = '🚨';
+      warnTitle.textContent = 'Violation Detected!';
+      warnBody.innerHTML    = 'You have left the examination window.<br><strong>This incident has been recorded.</strong><br>Multiple violations will result in automatic submission.';
+      warnCount.textContent = `Violation ${violations} of ${MAX_VIOLATIONS}`;
+      returnBtn.style.display = '';
+      overlay.classList.add('show');
+    }
+  }
+
+  function dismissWarning() {
+    document.getElementById('warningOverlay').classList.remove('show');
+    window.focus();
+  }
+</script>
+</body>
+</html>
